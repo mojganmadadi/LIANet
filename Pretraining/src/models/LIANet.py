@@ -1,8 +1,6 @@
 import torch
 import torch.nn as nn
-from models.ResUNet import ResUNet
 from models.utils import _fast_hash_2d, group_norm
-from models.Unet import UNet
 
 class HashTableEncoder2D(nn.Module):
     """

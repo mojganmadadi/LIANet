@@ -1,0 +1,17 @@
+# @package _global_
+# LIANet-MR paper, Tables 1 and 3 (PASTIS): joint pretraining of the four
+# PASTIS tiles with one hash table each and a shared decoder.
+#
+# The paper model is the epoch-854 checkpoint of a run scheduled for 1600
+# epochs (cosine LR over 1600 epochs, stopped at 854). This config reproduces
+# exactly that. Region ids must match the fine-tuning task definitions.
+experimentname: pastis_joint_4regions
+region_list:
+  0: ["T31TFJ"]
+  1: ["T32ULU"]
+  2: ["T31TFM"]
+  3: ["T30UXV"]
+model:
+  num_regions: 4
+nEpochs: 1600
+stop_after_epoch: 854

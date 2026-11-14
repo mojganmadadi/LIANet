@@ -1,0 +1,9 @@
+# @package _global_
+# Template: joint multi-region pretraining. List one entry per region and set
+# model.num_regions to the number of regions.
+#   python main.py +experiment=examples/joint experimentname=my_joint \
+#       'region_list={0: [T31TFJ], 1: [T32ULU], 2: [T11SMT]}' model.num_regions=3
+experimentname: ???
+region_list: ???
+model:
+  num_regions: ???

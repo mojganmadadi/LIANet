@@ -1,157 +1,100 @@
-🛰️ Location Is All You Need (LIANet)
+# 🛰️ LIANet: Location Is All You Need
 
-[![arXiv](https://img.shields.io/badge/arXiv-2604.07092-B31B1B.svg)](https://arxiv.org/pdf/2604.07092)
+Continuous spatiotemporal neural representations of Earth observation data.
+LIANet represents a local Sentinel-2 archive as a function of location and
+time (multi-resolution hash tables + a CNN decoder). Once pretrained by image
+reconstruction, it can be fine-tuned for dense downstream tasks with a small
+number of trainable parameters.
 
-Official Repository for the Paper:  
+This repository contains the code for two papers:
 
-📄 *Location Is All You Need: Continuous Spatiotemporal Neural Representations of Earth Observation Data*
-This repository contains the implementation of **LIANet**, a neural architecture designed for learning continuous spatiotemporal representations from Earth Observation (EO) data.  
-It includes scripts for pretraining and fine-tuning, needed to reproduce the results presented in the paper. The corresponding dataset and labels will be open-sourced upon acceptance.
+| Paper | Code |
+|---|---|
+| **LIANet** — *Location Is All You Need: Continuous Spatiotemporal Neural Representations of Earth Observation Data*, CVPR 2026 Workshops (EarthVision). [arXiv:2604.07092](https://arxiv.org/abs/2604.07092) | tag [`v1.0.1`](../../tree/v1.0.1) |
+| **LIANet-MR** — *Multi-Region Continuous Spatiotemporal Neural Representations for Cross-Region Adaptation in Earth Observation* (under review) | this version (`v5.x`) |
 
-The repository is structured into two main components:
+LIANet-MR represents several regions at once: each region has its own hash
+tables and all regions share one decoder. A decoder fine-tuned with labels
+from source regions can then predict in unlabeled target regions. The
+regions are pretrained **jointly** or **sequentially**; single-region
+pretraining (the original LIANet) is the special case of one region.
 
-* **Pretraining:** Learn general continuous spatiotemporal representations.  
-* **Fine-tuning:** Adapt pretrained weights for specific downstream EO tasks (e.g., landcover classification, building footprint detection).
+## Repository layout
+
+```
+Pretraining/           reconstruction pretraining (single-region, joint, sequential)
+Finetuning/            downstream fine-tuning and evaluation
+env/                   Dockerfile, pinned requirements, micromamba setup, SLURM templates
+experiments/paper_mr/  scripts that reproduce the LIANet-MR paper runs
+```
 
 ## Setup
 
-The data used in this work can be downloaded from the following link:
+Two equivalent environments are provided, both with Python 3.10, PyTorch 2.3.0
+and CUDA 11.8 and the package versions used for the paper
+([`env/requirements.txt`](env/requirements.txt)).
 
-👉 https://drive.google.com/drive/folders/1YKtqOJsDsCeZ_k-cpG902H2V6FQdGkzr?usp=sharing
+**Docker** (workstations):
 
-After downloading, place the files in:
-```text
-~/Data/LIANet_data
-```
-The data are available ...?
-
-Pretraining results will be saved to:
-```text
-~/Results/LIANet_results/Pretraining
-```
-and fine-tuning results will be saved to:
-```text
-~/Results/LIANet_results/Finetuning
+```bash
+LIANET_DATA=/path/to/LIANet_data LIANET_RESULTS=/path/to/results env/docker_run.sh
 ```
 
+This builds the image and opens a shell with the repository at
+`/home/user/LIANet`, the data at `/home/user/data` and results at
+`/home/user/results`.
 
-Before running the code, make sure the **Docker environment** is set up.  
-Use the provided bash scripts to start the corresponding Docker containers with the appropriate mount points:
+**micromamba** (HPC clusters without Docker, e.g. terrabyte):
 
-- `Pretraining/docker/start_container.sh` — for **pretraining**  
-- `Finetuning/docker/start_container.sh` — for **fine-tuning**
+```bash
+bash env/setup_micromamba.sh        # creates the environment "lianet"
+micromamba activate lianet
+export LIANET_DATA=/path/to/LIANet_data LIANET_RESULTS=/path/to/results
+```
 
-Before running the code, make sure the **Docker environment** is set up.  
-Use the provided bash scripts to start the corresponding Docker containers with the appropriate mount points:
+On SLURM clusters, submit with [`env/slurm/pretrain.sbatch`](env/slurm/pretrain.sbatch)
+(fill in partition and account). Long runs continue automatically across jobs,
+see [`env/slurm/submit_chain.sh`](env/slurm/submit_chain.sh).
 
-- `Pretraining/docker/start_container.sh` — for **pretraining**  
-- `Finetuning/docker/start_container.sh` — for **fine-tuning**
+## Data
 
----
+```
+$LIANET_DATA/
+  <TILE>/<YYYYMMDDTHHMMSS>.tif     Sentinel-2 L2A, 12 bands, 10 m, one file per acquisition
+  masks/...                        downstream labels
+```
+
+The adapted datasets (Sentinel-2 imagery and labels) and the pretrained
+checkpoints will be released upon acceptance.
 
 ## Pretraining
 
-Once Docker is running and the data are placed in `~/Data/LIANet_data`, start pretraining with:
 ```bash
-python main.py
+cd Pretraining/src
+python main.py +experiment=paper_mr/burnscars_joint
 ```
-The pretrained model checkpoints will be automatically saved to:
-```text
-~/Results/LIANet_results/Pretraining
-```
+
+See [Pretraining/README.md](Pretraining/README.md) for all setups, the exact
+commands for every paper model, multi-GPU/accumulation behaviour and resuming
+interrupted runs. `bash experiments/paper_mr/pretrain_all.sh` runs every paper
+pretraining in order.
+
 ## Fine-tuning
 
-After obtaining the pretrained checkpoint, switch to the fine-tuning Docker environment.
-Assuming the labeled data are available in ~/Data/LIANet_data, start fine-tuning with:
-```text
-python train.py
-```
-The fine-tuned model outputs will be saved to:
-```text
-~/Results/LIANet_results/Finetuning
-```
----
+See [Finetuning/README.md](Finetuning/README.md).
 
-## Pretraining
+## Citation
 
-Once Docker is running and the data are placed in `~/Data/LIANet_data`, start pretraining with:
-```bash
-python main.py
-```
-The pretrained model checkpoints will be automatically saved to:
-```text
-~/Results/LIANet_results/Pretraining
-```
-## Fine-tuning
-
-After obtaining the pretrained checkpoint, switch to the fine-tuning Docker environment.
-Assuming the labeled data are available in ~/Data/LIANet_data, start fine-tuning with:
-```text
-python train.py
-```
-The fine-tuned model outputs will be saved to:
-```text
-~/Results/LIANet_results/Finetuning
-```
----
-
-## 📁 Repository Structure
-
-```text
-~git/
-└─ LIANet/
-   ├─ Finetuning/
-   │  ├─ docker/
-   │  └─ src/
-   │     ├─ configs/                     # YAML configs for fine-tuning runs
-   │     ├─ models/                      # Model definitions for downstream tasks
-   │     ├─ datasets.py                  # Dataset loaders for fine-tuning tasks
-   │     ├─ lr_scheduler.py              # Learning rate scheduling utilities
-   │     ├─ metrics.py                   # Evaluation metrics
-   │     ├─ settings.py                  # Global constants and paths
-   │     ├─ train.py                     # Main training entry point (fine-tuning)
-   │     └─ utils.py                     # Helper functions
-   │
-   ├─ Pretraining/
-   │  ├─ docker/
-   │  └─ src/
-   │     ├─ configs/                     # Pretraining configuration files
-   │     ├─ models/                      # LIANet model class
-   │     ├─ schedulers/                  # Learning rate schedulers for pretraining
-   │     ├─ trainroutines/               # Training loops / routines
-   │     ├─ dataset.py                   # Dataset definitions for pretraining
-   │     ├─ main.py                      # Main entry script for pretraining
-   │     ├─ metrics.py                   # Metrics used during pretraining
-   │     ├─ trainer.py                   # Model trainer class
-   │     └─ utils.py                     # General utility functions
-   │
-   ├─ .gitignore
-   └─ README.md
-```
-📦 Data Directory
-```text
-~/Data/LIANet_data/
-├─ DLT.tif                    # Dominant Leaf Type label raster
-├─ dw_0.tif                   # Dynamic World label (season index 0)
-├─ dw_1.tif                   # Dynamic World label (season index 1)
-├─ dw_2.tif                   # Dynamic World label (season index 2)
-├─ dw_3.tif                   # Dynamic World label (season index 3)
-├─ mbf_binary.tif             # Building footprint binary mask
-├─ mbf_density.tif            # Building footprint density
-├─ mch.tif                    # Meta Canopy Height (regression label)
-├─ s2_seasonidx0.tif          # Sentinel-2 input image (season index 0)
-├─ s2_seasonidx1.tif          # Sentinel-2 input image (season index 1)
-├─ s2_seasonidx2.tif          # Sentinel-2 input image (season index 2)
-└─ s2_seasonidx3.tif          # Sentinel-2 input image (season index 3)
+```bibtex
+@InProceedings{Madadikhaljan_2026_CVPRW,
+  author    = {Madadikhaljan, Mojgan and Prexl, Jonathan and Wittmann, Isabelle and Albrecht, Conrad M. and Schmitt, Michael},
+  title     = {Location Is All You Need: Continuous Spatiotemporal Neural Representations of Earth Observation Data},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) Workshops},
+  year      = {2026},
+  pages     = {8000-8010}
+}
 ```
 
-And Results Directory
-```text
-~/Results/
-└─ LIANet_results/
-   ├─ Pretraining/             # Stores pretraining runs and checkpoints
-   └─ Finetuning/              # Stores fine-tuning results
-      ├─ dynamic_world/
-      └─ ...
-```
+## License
 
+MIT, see [LICENSE.md](LICENSE.md).

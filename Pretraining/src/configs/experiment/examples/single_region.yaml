@@ -1,0 +1,10 @@
+# @package _global_
+# Template: pretrain LIANet on your own region.
+#   python main.py +experiment=examples/single_region tile=T32UPU
+# A region may also be two horizontally adjacent tiles: region_list='{0: [T16TEK, T16TFK]}'
+tile: ???
+experimentname: single_${tile}
+region_list:
+  0: ["${tile}"]
+model:
+  num_regions: 1

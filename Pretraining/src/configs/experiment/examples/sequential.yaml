@@ -1,0 +1,14 @@
+# @package _global_
+# Template: add a new region to an existing pretrained model (sequential
+# pretraining). The new region must get the next free region id, and
+# model.num_regions must count all regions, old and new.
+#   python main.py +experiment=examples/sequential experimentname=my_seq \
+#       resume_checkpoint=/path/to/latest_validation_checkpoint.pt \
+#       'region_list={0: [T31TFJ], 1: [T32ULU]}' model.num_regions=2 \
+#       'train_region_ids=[1]' 'dataset_train.sampling_region_ids=[1]'
+experimentname: ???
+region_list: ???
+resume_checkpoint: ???
+train_region_ids: ???
+model:
+  num_regions: ???

@@ -41,21 +41,25 @@ class LIANetPretrainingDataset(Dataset):
 
         
                 
-        times = []
         for reg in self.region_list.keys():
             for tile_name in self.region_list[reg]:
-                tif_files = glob.glob(os.path.join(self.topdir_dataset, tile_name, "*"))
-                tif_files = [f for f in tif_files if "bf" not in f.lower() and f.endswith(".tif")]
-                self.tiles[reg,tile_name] = tif_files
+                tile_dir = os.path.join(self.topdir_dataset, tile_name)
+                # Sorted so that sample <-> file mapping is filesystem independent.
+                tif_files = sorted(
+                    f for f in glob.glob(os.path.join(tile_dir, "*.tif"))
+                    if "bf" not in os.path.basename(f).lower()
+                )
+                if not tif_files:
+                    raise FileNotFoundError(f"No Sentinel-2 .tif files found in {tile_dir}")
+                self.tiles[reg, tile_name] = tif_files
+                times = []
                 for f in tif_files:
                     capture_time = os.path.splitext(os.path.basename(f))[0]
                     dt = datetime.strptime(capture_time, "%Y%m%dT%H%M%S")
                     times.append(int(dt.timestamp()))
-                    self.tile_times[reg,tile_name] = np.asarray(times, dtype=np.int64)
-                    self.tile_years[reg,tile_name] = np.asarray(
-                        [datetime.utcfromtimestamp(t).year for t in self.tile_times[reg,tile_name]],
-                        dtype=np.int16
-                    )
+                self.tile_times[reg, tile_name] = np.asarray(times, dtype=np.int64)
+                self.tile_years[reg, tile_name] = np.asarray(
+                    [datetime.utcfromtimestamp(t).year for t in times], dtype=np.int16)
 
             self.single_tile_width = 10980
             self.overlap_x[reg] = self._compute_overlap_x(reg)
@@ -240,12 +244,3 @@ class LIANetPretrainingPlotterDataset(LIANetPretrainingDataset):
         }
 
     def __len__(self): return self.iterations_per_epoch
-
-if __name__ == "__main__":
-    dataset = LIANetPretrainingPlotterDataset(iterations_per_epoch=1000,
-                             topdir_dataset="/home/user/data_shared",
-                             image_size=128,
-                            region_list={0: ["T16TEK", "T16TFK"], 1: ["T32ULU"]}
-)
-    i = dataset[0]
-    print(dataset.mosaic_width)

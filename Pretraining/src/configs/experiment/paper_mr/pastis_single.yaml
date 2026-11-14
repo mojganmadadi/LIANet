@@ -1,0 +1,11 @@
+# @package _global_
+# LIANet-MR paper: single-region pretraining on one PASTIS tile.
+# Paper runs: tile in {T31TFJ, T32ULU, T31TFM, T30UXV}, 300 epochs.
+#   python main.py +experiment=paper_mr/pastis_single tile=T31TFJ
+tile: ???
+experimentname: pastis_single_${tile}
+region_list:
+  0: ["${tile}"]
+model:
+  num_regions: 1
+nEpochs: 300

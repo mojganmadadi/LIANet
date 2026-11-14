@@ -1,0 +1,11 @@
+# @package _global_
+# LIANet-MR paper: single-region pretraining on one BurnScars tile.
+# These models are stage 1 of sequential pretraining (Table 2).
+#   python main.py +experiment=paper_mr/burnscars_single tile=T11SMT
+tile: ???
+experimentname: burnscars_single_${tile}
+region_list:
+  0: ["${tile}"]
+model:
+  num_regions: 1
+nEpochs: 400

@@ -1,0 +1,136 @@
+# LIANet / LIANet-MR pretraining — base configuration.
+#
+# Every value here is shared by all paper runs. Experiment files in
+# configs/experiment/ only set the regions, the run name and the schedule.
+#
+#   python main.py +experiment=paper_mr/burnscars_joint
+#
+defaults:
+  - _self_
+  - override hydra/hydra_logging: disabled
+  - override hydra/job_logging: disabled
+
+hydra:
+  output_subdir: null
+  run:
+    dir: .
+
+# ---------------------------------------------------------------------------
+# Paths. Set LIANET_DATA / LIANET_RESULTS in the environment (see README).
+# ---------------------------------------------------------------------------
+paths:
+  data_root: ${oc.env:LIANET_DATA,/home/user/data}
+  results_root: ${oc.env:LIANET_RESULTS,/home/user/results}
+
+# Runs are written to <outputpath>/<experimentname>/<timestamp>/ and
+# <outputpath>/<experimentname>/latest points at the most recent one.
+outputpath: ${paths.results_root}/pretraining
+experimentname: ???
+
+# ---------------------------------------------------------------------------
+# Hardware. gpus: null uses every visible GPU (CUDA_VISIBLE_DEVICES / SLURM).
+# The optimisation is defined by global_batch_size, not by the GPU count:
+#   gradient accumulation steps = global_batch_size / (batch_size * n_gpus)
+# The paper runs used 8 GPUs x 32 = 256.
+# ---------------------------------------------------------------------------
+gpus: null
+global_batch_size: 256
+
+seed: 44
+deterministic: True
+benchmark: False
+
+# ---------------------------------------------------------------------------
+# Schedule. One epoch = dataset_train.iterations_per_epoch random patches.
+# stop_after_epoch ends training early without changing the LR schedule
+# (used to reproduce the PASTIS joint model, see paper_mr/pastis_joint).
+# ---------------------------------------------------------------------------
+nEpochs: 400
+stop_after_epoch: null
+validation_epochs: 1
+special_save_Epochs: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600]
+
+# Regions: {region_id: [tile, ...]}. Each region gets its own hash table;
+# region ids must be 0..N-1 and model.num_regions must equal N.
+region_list: ???
+
+# Continue an interrupted run (e.g. after a SLURM time limit) from its last
+# checkpoint: "auto" continues <outputpath>/<experimentname>/latest unless it
+# has finished; or give a run directory. The configuration must be unchanged.
+continue_run: null
+
+# Sequential pretraining (see SEQUENTIAL_PRETRAINING.md). Leave empty for
+# single-region or joint pretraining.
+resume_checkpoint: null
+train_region_ids: []
+
+trainroutine:
+  _target_: trainroutines.pretraining.LIANetTrainer
+
+model:
+  _target_: models.LIANet.LIANetLight
+  timestamp_dim: 43
+  time_mode: fourier_learned
+  num_time_frequencies: 8
+  time_input_dim: 3
+  time_mlp_hidden: 64
+  levels: 13
+  n_min: 16
+  growth: 2
+  table_size: 524288  # 2^19
+  feat_dim: 128
+  resunet_backbone_size: small  # unused, kept so old checkpoints load
+  bilinear: True
+  out_channels: 12
+  preproj_channels: 128
+  hash_vectorized: True
+  num_regions: 1
+
+lossfunction:
+  _target_: torch.nn.L1Loss
+
+optimizer:
+  _target_: torch.optim.AdamW
+  lr: 0.0005
+  weight_decay: 0  # must stay 0 for sequential pretraining (frozen rows)
+
+scheduler:
+  _target_: schedulers.lr_scheduler.WarmupCosineLR
+  warmup_epochs: 5
+  max_epochs: ${nEpochs}
+
+dataset_train:
+  _target_: dataset.LIANetPretrainingDataset
+  iterations_per_epoch: 1024000
+  topdir_dataset: ${paths.data_root}
+  image_size: 128
+  region_list: ${region_list}
+  time_sampling: available
+  sampling_region_ids: null
+
+dataset_plot:
+  _target_: dataset.LIANetPretrainingPlotterDataset
+  iterations_per_epoch: 512
+  topdir_dataset: ${paths.data_root}
+  image_size: 128
+  region_list: ${region_list}
+  time_sampling: available
+  sampling_region_ids: ${dataset_train.sampling_region_ids}
+
+# batch_size is per GPU and per forward pass (see global_batch_size).
+dataloader_train:
+  _target_: torch.utils.data.DataLoader
+  batch_size: 32
+  num_workers: 16
+  drop_last: True
+  prefetch_factor: 4
+
+dataloader_plot:
+  _target_: torch.utils.data.DataLoader
+  batch_size: 32
+  num_workers: 16
+  drop_last: True
+  prefetch_factor: 4
+
+validation_metrics:
+  _target_: metrics.regression_metrics

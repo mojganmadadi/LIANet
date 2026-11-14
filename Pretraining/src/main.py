@@ -1,27 +1,26 @@
+"""LIANet pretraining entry point.
+
+    python main.py +experiment=paper_mr/burnscars_joint
+    python main.py +experiment=paper_mr/pastis_single tile=T31TFJ
+
+See configs/pretrain.yaml for all options and the README for the paper runs.
+"""
+import os
+
 import hydra
 from omegaconf import DictConfig
 
-import sys
-import os
 
-# Add project root (/home/user/src) to sys.path
-current_file = os.path.abspath(__file__)
-project_root = os.path.abspath(os.path.join(current_file, "..", ".."))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
-
-
-@hydra.main(version_base = None,
-            config_path="./configs/pretrain",
-            config_name="config_fourier.yaml")
+@hydra.main(version_base=None, config_path="configs", config_name="pretrain")
 def main(config: DictConfig) -> None:
-    # must happen before importing anything that imports torch
-    os.environ["CUDA_VISIBLE_DEVICES"] = ",".join(map(str, config.gpus))
+    # Restrict visible GPUs only when asked to; otherwise respect
+    # CUDA_VISIBLE_DEVICES as set by the user or the scheduler (SLURM).
+    # Must happen before torch initialises CUDA.
+    if config.gpus:
+        os.environ["CUDA_VISIBLE_DEVICES"] = ",".join(map(str, config.gpus))
 
-
-    from trainer import runDistributed 
+    from trainer import runDistributed
     runDistributed(config)
-
 
 
 if __name__ == "__main__":

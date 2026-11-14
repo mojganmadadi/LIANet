@@ -1,0 +1,10 @@
+# @package _global_
+# LIANet-MR paper, Tables 1 and 2 (BurnScars, "Joint"): joint pretraining of
+# both BurnScars tiles with one hash table each and a shared decoder.
+experimentname: burnscars_joint_2regions
+region_list:
+  0: ["T11SMT"]
+  1: ["T16REV"]
+model:
+  num_regions: 2
+nEpochs: 800
