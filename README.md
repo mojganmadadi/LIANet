@@ -10,7 +10,7 @@ This repository contains the code for two papers:
 
 | Paper | Code |
 |---|---|
-| **LIANet** — *Location Is All You Need: Continuous Spatiotemporal Neural Representations of Earth Observation Data*, CVPR 2026 Workshops (EarthVision). [arXiv:2604.07092](https://arxiv.org/abs/2604.07092) | tag [`v1.0.1`](../../tree/v1.0.1) |
+| **LIANet** — *Location Is All You Need: Continuous Spatiotemporal Neural Representations of Earth Observation Data*, CVPR 2026 Workshops (EarthVision). [Paper (CVF)](https://openaccess.thecvf.com/content/CVPR2026W/EarthVision/html/Madadikhaljan_Location_Is_All_You_Need_Continuous_Spatiotemporal_Neural_Representations_of_CVPRW_2026_paper.html) · [arXiv:2604.07092](https://arxiv.org/abs/2604.07092) | tag [`v1.0.1`](../../tree/v1.0.1) |
 | **LIANet-MR** — *Multi-Region Continuous Spatiotemporal Neural Representations for Cross-Region Adaptation in Earth Observation* (under review) | this version (`v5.x`) |
 
 LIANet-MR represents several regions at once: each region has its own hash
