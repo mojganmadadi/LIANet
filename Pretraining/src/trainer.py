@@ -165,7 +165,11 @@ def _load_sequential_checkpoint(model: nn.Module, checkpoint_path: str, train_re
     if not os.path.isfile(checkpoint_path):
         raise FileNotFoundError(f"resume_checkpoint not found: {checkpoint_path}")
 
-    checkpoint = torch.load(checkpoint_path, map_location="cpu")
+    if checkpoint_path.endswith(".safetensors"):  # released model
+        from safetensors.torch import load_file
+        checkpoint = load_file(checkpoint_path)
+    else:
+        checkpoint = torch.load(checkpoint_path, map_location="cpu")
     state_dict = _get_checkpoint_state_dict(checkpoint)
     old_tables = state_dict.pop("encoder.tables", None)
     if old_tables is None:

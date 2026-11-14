@@ -20,13 +20,22 @@ from lianet.model_utils import group_norm
 
 def load_pretrained_lianet(pretrained_dir: str,
                            checkpoint: str = "model_checkpoints/latest_validation_checkpoint.pt"):
-    """Rebuild a pretrained LIANet from its run directory and load its weights (strict)."""
+    """Rebuild a pretrained LIANet from its run directory and load its weights (strict).
+
+    Works with pretraining run directories (model_checkpoints/*.pt) and with
+    released models (model.safetensors next to used_parameters.json).
+    """
     with open(os.path.join(pretrained_dir, "used_parameters.json")) as f:
         config = omegaconf.OmegaConf.create(json.load(f))
     config = omegaconf.OmegaConf.create(omegaconf.OmegaConf.to_container(config, resolve=True))
     model = hydra.utils.instantiate(config.model)
-    state = torch.load(os.path.join(pretrained_dir, checkpoint), map_location="cpu")
-    sd = state.get("model_state_dict", state)
+    released = os.path.join(pretrained_dir, "model.safetensors")
+    if os.path.isfile(released):
+        from safetensors.torch import load_file
+        sd = load_file(released)
+    else:
+        state = torch.load(os.path.join(pretrained_dir, checkpoint), map_location="cpu")
+        sd = state.get("model_state_dict", state)
     sd = {k[len("module."):] if k.startswith("module.") else k: v for k, v in sd.items()}
     model.load_state_dict(sd, strict=True)
     return model, config
