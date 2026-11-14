@@ -25,6 +25,8 @@ pretraining (the original LIANet) is the special case of one region.
 lianet/                LIANet model, shared by pretraining and fine-tuning
 Pretraining/           reconstruction pretraining (single-region, joint, sequential)
 Finetuning/            cross-region fine-tuning and evaluation
+baselines/             foundation-model and embedding baselines (snapshot, see its README)
+scripts/               download of data and checkpoints from Hugging Face
 env/                   Dockerfile, pinned requirements, micromamba setup, SLURM templates
 experiments/           scripts that reproduce the LIANet-MR paper runs
 ```
@@ -57,16 +59,33 @@ On SLURM clusters, submit with [`env/slurm/pretrain.sbatch`](env/slurm/pretrain.
 (fill in partition and account). Long runs continue automatically across jobs,
 see [`env/slurm/submit_chain.sh`](env/slurm/submit_chain.sh).
 
-## Data
+## Data and checkpoints
+
+Data and models are on Hugging Face; each code version has a matching tag:
+
+| | Data | Checkpoints |
+|---|---|---|
+| `v5.x` (LIANet-MR) | [LIANet-dataset @ v5.0.0](https://huggingface.co/datasets/MojganMadadikhaljan/LIANet-dataset/tree/v5.0.0) | [LIANet @ v5.0.0](https://huggingface.co/MojganMadadikhaljan/LIANet/tree/v5.0.0) |
+| `v1.0.1` (LIANet) | [LIANet-dataset @ v1.0.1](https://huggingface.co/datasets/MojganMadadikhaljan/LIANet-dataset/tree/v1.0.1) | — |
+
+```bash
+python scripts/download.py data                                  # all LIANet-MR tiles (~270 GB) -> $LIANET_DATA
+python scripts/download.py data --tiles T11SMT T16REV            # only the BurnScars tiles
+python scripts/download.py pretrained burnscars_joint_2regions   # -> $LIANET_RESULTS/released/
+```
+
+Data layout:
 
 ```
 $LIANET_DATA/
   <TILE>/<YYYYMMDDTHHMMSS>.tif     Sentinel-2 L2A, 12 bands, 10 m, one file per acquisition
-  masks/...                        downstream labels
+  masks/PASTIS/, masks/BurnScars/, masks/BuildingFootprints/   labels
+  <TILE>_{train,val}_samples_10perc.json                         building-footprint splits
 ```
 
-The adapted datasets (Sentinel-2 imagery and labels) and the pretrained
-checkpoints will be released upon acceptance.
+The data are derived from third-party products and keep their licences
+(Copernicus Sentinel-2, PASTIS, HLS BurnScars, Microsoft Building Footprints);
+see the dataset card.
 
 ## Pretraining
 
