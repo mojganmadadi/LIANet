@@ -12,6 +12,7 @@ import json
 import os
 
 import hydra
+import torch.nn as nn
 from omegaconf import OmegaConf
 from omegaconf.dictconfig import DictConfig
 from torch.utils.tensorboard import SummaryWriter
@@ -39,6 +40,11 @@ def ddp_setup(rank: int, world_size: int, port=None):
 def setup_and_start_training(rank: int,
                              world_size: int,
                              config: DictConfig):
+    if config.get("train_region_ids") and not config.get("resume_checkpoint"):
+        raise ValueError(
+            "train_region_ids requires resume_checkpoint; "
+            "leave it empty for a fresh pretraining run."
+        )
         
     if 0 in [int(x) for x in config.gpus]:
         port = 29501
@@ -130,6 +136,16 @@ def setup_and_start_training(rank: int,
 
     model = hydra.utils.instantiate(config.model)
     model = model.cuda(rank)
+    if config.get("resume_checkpoint"):
+        _load_sequential_checkpoint(
+            model,
+            config.resume_checkpoint,
+            train_region_ids=list(config.get("train_region_ids", [])),
+        )
+        _configure_sequential_training(
+            model,
+            train_region_ids=list(config.get("train_region_ids", [])),
+        )
     model = torch.compile(model)
     model = DDP(
         model, 
@@ -146,7 +162,7 @@ def setup_and_start_training(rank: int,
     # Setup the optimizer
     optimizer = hydra.utils.instantiate(
         config.optimizer,
-        params=model.parameters(),
+        params=[p for p in model.parameters() if p.requires_grad],
     )
 
     scheduler = hydra.utils.instantiate(
@@ -189,6 +205,74 @@ def setup_and_start_training(rank: int,
     destroy_process_group()
     
     return None
+
+
+def _get_checkpoint_state_dict(checkpoint):
+    if "model_state_dict" in checkpoint:
+        state_dict = checkpoint["model_state_dict"]
+    elif "state_dict" in checkpoint:
+        state_dict = checkpoint["state_dict"]
+    else:
+        state_dict = checkpoint
+
+    normalized = {}
+    for key, value in state_dict.items():
+        for prefix in ("module.", "_orig_mod."):
+            if key.startswith(prefix):
+                key = key[len(prefix):]
+        normalized[key] = value
+    return normalized
+
+
+def _load_sequential_checkpoint(model: nn.Module, checkpoint_path: str, train_region_ids):
+    if not train_region_ids:
+        raise ValueError("train_region_ids must identify the newly added region rows.")
+
+    checkpoint = torch.load(checkpoint_path, map_location="cpu")
+    state_dict = _get_checkpoint_state_dict(checkpoint)
+    old_tables = state_dict.pop("encoder.tables", None)
+    if old_tables is None:
+        raise KeyError("Checkpoint does not contain encoder.tables.")
+
+    new_tables = model.encoder.tables.detach().cpu()
+    if old_tables.ndim != 3 or new_tables.ndim != 3:
+        raise ValueError("Hash tables must have shape [regions, table_size, features].")
+    if old_tables.shape[1:] != new_tables.shape[1:]:
+        raise ValueError(
+            f"Hash-table dimensions differ: checkpoint {tuple(old_tables.shape)} "
+            f"vs model {tuple(new_tables.shape)}."
+        )
+    if old_tables.shape[0] > new_tables.shape[0]:
+        raise ValueError("The expanded model cannot have fewer region rows than the checkpoint.")
+    if any(region_id < old_tables.shape[0] for region_id in train_region_ids):
+        raise ValueError("train_region_ids must refer only to newly added rows.")
+
+    new_tables[:old_tables.shape[0]].copy_(old_tables)
+    state_dict["encoder.tables"] = new_tables
+    missing, unexpected = model.load_state_dict(state_dict, strict=False)
+    if missing or unexpected:
+        raise RuntimeError(f"Checkpoint mismatch. Missing: {missing}; unexpected: {unexpected}")
+
+
+def _configure_sequential_training(model: nn.Module, train_region_ids):
+    if any(region_id < 0 or region_id >= model.encoder.tables.shape[0]
+           for region_id in train_region_ids):
+        raise ValueError("train_region_ids contains an invalid model region row.")
+
+    for parameter in model.parameters():
+        parameter.requires_grad = False
+
+    # Sequential expansion updates only the newly added spatial row.
+    model.encoder.tables.requires_grad = True
+    train_rows = torch.zeros(
+        model.encoder.tables.shape[0],
+        device=model.encoder.tables.device,
+        dtype=model.encoder.tables.dtype,
+    )
+    train_rows[train_region_ids] = 1
+    model.encoder.tables.register_hook(
+        lambda gradient: gradient * train_rows[:, None, None]
+    )
 
 
 def set_seed(seed, deterministic, benchmark):

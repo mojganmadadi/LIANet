@@ -21,10 +21,14 @@ temporal_embedding_mode: "fourier_learned"
 outputpath: "/home/user/results_shared"
 experimentname: fourier_learned_HLS_T11SMT #${temporal_embedding_mode}_T31TFJ_CRHead
 
-validation_epochs: 1 # Which epochs to run validation
+validation_epochs: 10 # Which epochs to run validation
 # special_save_Epochs: [50, 100,200,300,400,500,600,700,800,900,1000,1100,1200,1300,1400,1500,1600] # Which chechpoints to save permanently, given as a list
 special_save_Epochs: [50, 100,200,300,400] # Which chechpoints to save permanently, given as a list  
 region_list: {0: ['T11SMT']} # 0: ['T11SMT']
+
+# Sequential expansion settings. Leave resume_checkpoint null for fresh training.
+resume_checkpoint: null
+train_region_ids: []
 
 trainroutine:
   _target_: "trainroutines.pretraining.LIANetTrainer"
@@ -32,7 +36,7 @@ trainroutine:
 model:
   _target_: "models.LIANet.LIANetLight"
   timestamp_dim: 43
-  time_mode: ${temporal_embedding_mode}
+  time_mode: "fourier_learned"
   num_time_frequencies: 8
   time_input_dim: 3
   time_mlp_hidden: 64
@@ -70,6 +74,7 @@ dataset_train:
   image_size: 128
   region_list: ${region_list}
   time_sampling: "available"
+  sampling_region_ids: null
 
 
 dataset_plot:
@@ -79,6 +84,7 @@ dataset_plot:
   image_size: 128
   region_list: ${region_list}
   time_sampling: "available"
+  sampling_region_ids: null
 
 
 dataloader_train:
