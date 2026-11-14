@@ -69,7 +69,7 @@ and differ only in regions and schedule:
 | PASTIS, Tables 1 and 3 (joint) | `python main.py +experiment=paper_mr/pastis_joint` | 854 of a 1600-epoch schedule |
 | BurnScars, Tables 1 and 2 (joint) | `python main.py +experiment=paper_mr/burnscars_joint` | 800 |
 | BurnScars sequential, stage 1 | `python main.py +experiment=paper_mr/burnscars_single tile=T11SMT` (and `tile=T16REV`) | 400 |
-| BurnScars sequential S→T / T→S, stage 2 (Table 2, Fig. 5) | `python main.py +experiment=paper_mr/burnscars_sequential first_tile=T11SMT second_tile=T16REV nEpochs=300`<br>`python main.py +experiment=paper_mr/burnscars_sequential first_tile=T16REV second_tile=T11SMT nEpochs=400` | 300 / 400 |
+| BurnScars sequential S→T / T→S, stage 2 (Table 2, Fig. 5) | `python main.py +experiment=paper_mr/burnscars_sequential first_tile=T11SMT second_tile=T16REV`<br>`python main.py +experiment=paper_mr/burnscars_sequential first_tile=T16REV second_tile=T11SMT` | 300 |
 | PASTIS single-region models | `python main.py +experiment=paper_mr/pastis_single tile=<T31TFJ\|T32ULU\|T31TFM\|T30UXV>` | 300 |
 
 [`experiments/paper_mr/pretrain_all.sh`](../experiments/paper_mr/pretrain_all.sh)

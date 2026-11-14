@@ -5,10 +5,8 @@
 # trains only that table; the decoder, time encoder and the first table are
 # frozen.
 #
-#   python main.py +experiment=paper_mr/burnscars_sequential \
-#       first_tile=T11SMT second_tile=T16REV nEpochs=300
-#   python main.py +experiment=paper_mr/burnscars_sequential \
-#       first_tile=T16REV second_tile=T11SMT nEpochs=400
+#   python main.py +experiment=paper_mr/burnscars_sequential first_tile=T11SMT second_tile=T16REV
+#   python main.py +experiment=paper_mr/burnscars_sequential first_tile=T16REV second_tile=T11SMT
 #
 # resume_checkpoint defaults to the latest stage-1 run in this results folder;
 # override it to start from a downloaded checkpoint instead.
@@ -20,7 +18,7 @@ region_list:
   1: ["${second_tile}"]
 model:
   num_regions: 2
-nEpochs: 400
+nEpochs: 300
 resume_checkpoint: ${outputpath}/burnscars_single_${first_tile}/latest/model_checkpoints/latest_validation_checkpoint.pt
 train_region_ids: [1]
 dataset_train:

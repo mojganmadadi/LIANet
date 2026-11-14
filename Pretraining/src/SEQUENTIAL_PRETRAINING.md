@@ -21,8 +21,8 @@ identical to the stage-1 checkpoint and fails otherwise. This requires
 python main.py +experiment=paper_mr/burnscars_single tile=T11SMT
 python main.py +experiment=paper_mr/burnscars_single tile=T16REV
 # stage 2: S -> T and T -> S
-python main.py +experiment=paper_mr/burnscars_sequential first_tile=T11SMT second_tile=T16REV nEpochs=300
-python main.py +experiment=paper_mr/burnscars_sequential first_tile=T16REV second_tile=T11SMT nEpochs=400
+python main.py +experiment=paper_mr/burnscars_sequential first_tile=T11SMT second_tile=T16REV
+python main.py +experiment=paper_mr/burnscars_sequential first_tile=T16REV second_tile=T11SMT
 ```
 
 Stage 2 finds the stage-1 checkpoint through

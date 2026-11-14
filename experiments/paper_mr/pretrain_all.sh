@@ -19,8 +19,8 @@ run +experiment=paper_mr/burnscars_joint
 # Sequential pretraining (Table 2, Fig. 5): stage 1, then stage 2 in both orders
 run +experiment=paper_mr/burnscars_single tile=T11SMT
 run +experiment=paper_mr/burnscars_single tile=T16REV
-run +experiment=paper_mr/burnscars_sequential first_tile=T11SMT second_tile=T16REV nEpochs=300
-run +experiment=paper_mr/burnscars_sequential first_tile=T16REV second_tile=T11SMT nEpochs=400
+run +experiment=paper_mr/burnscars_sequential first_tile=T11SMT second_tile=T16REV
+run +experiment=paper_mr/burnscars_sequential first_tile=T16REV second_tile=T11SMT
 
 # Single-region PASTIS models
 for tile in T31TFJ T32ULU T31TFM T30UXV; do
