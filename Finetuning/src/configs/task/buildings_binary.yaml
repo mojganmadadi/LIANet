@@ -1,0 +1,14 @@
+# Binary building-footprint segmentation at 2.5 m (4x super-resolution).
+name: buildings_binary
+dataset: buildings_binary
+task_type: segmentation
+num_classes: 2
+ignore_index: null
+loss: cross_entropy
+lianet_head: replace_final_block_4x
+activation: none
+upsample_4x: true
+hparams:
+  lianet:     {batch_size: 8,  learning_rate: 3.0e-5, epochs: 70, warmup_epochs: 0}
+  unet:       {batch_size: 32, learning_rate: 1.0e-3, epochs: 10, warmup_epochs: 0}
+  micro_unet: {batch_size: 8,  learning_rate: 1.0e-4, epochs: 20, warmup_epochs: 0}

@@ -22,10 +22,11 @@ pretraining (the original LIANet) is the special case of one region.
 ## Repository layout
 
 ```
+lianet/                LIANet model, shared by pretraining and fine-tuning
 Pretraining/           reconstruction pretraining (single-region, joint, sequential)
-Finetuning/            downstream fine-tuning and evaluation
+Finetuning/            cross-region fine-tuning and evaluation
 env/                   Dockerfile, pinned requirements, micromamba setup, SLURM templates
-experiments/paper_mr/  scripts that reproduce the LIANet-MR paper runs
+experiments/           scripts that reproduce the LIANet-MR paper runs
 ```
 
 ## Setup
@@ -81,7 +82,14 @@ pretraining in order.
 
 ## Fine-tuning
 
-See [Finetuning/README.md](Finetuning/README.md).
+```bash
+cd Finetuning/src
+python finetune.py task=burnscars pretrained=$LIANET_RESULTS/pretraining/burnscars_joint_2regions/latest \
+    'source_regions=[T11SMT]' 'target_regions=[T16REV]'
+```
+
+See [Finetuning/README.md](Finetuning/README.md) for the tasks, the evaluation
+protocol and how to run all paper experiments.
 
 ## Citation
 

@@ -1,0 +1,14 @@
+# Binary burn-scar segmentation (HLS BurnScars labels, Sentinel-2 imagery).
+name: burnscars
+dataset: burnscars
+task_type: segmentation
+num_classes: 2
+ignore_index: null
+loss: cross_entropy
+lianet_head: replace_final_block
+activation: none          # output activation of the UNet baselines
+upsample_4x: false
+hparams:
+  lianet:     {batch_size: 32, learning_rate: 3.0e-4, epochs: 30, warmup_epochs: 0}
+  unet:       {batch_size: 16, learning_rate: 3.0e-5, epochs: 30, warmup_epochs: 0}
+  micro_unet: {batch_size: 32, learning_rate: 1.0e-3, epochs: 20, warmup_epochs: 0}

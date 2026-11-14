@@ -1,0 +1,14 @@
+# Agricultural parcel segmentation (PASTIS, 19 classes; the void class is ignored).
+name: pastis
+dataset: pastis
+task_type: segmentation
+num_classes: 19
+ignore_index: 255
+loss: cross_entropy
+lianet_head: replace_final_block
+activation: none
+upsample_4x: false
+hparams:
+  lianet:     {batch_size: 16, learning_rate: 1.0e-4, epochs: 100, warmup_epochs: 2}
+  unet:       {batch_size: 8,  learning_rate: 1.0e-3, epochs: 10,  warmup_epochs: 2}
+  micro_unet: {batch_size: 64, learning_rate: 1.0e-5, epochs: 70,  warmup_epochs: 0}

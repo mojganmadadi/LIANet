@@ -1,92 +1,70 @@
-# Fine-tuning
+# Fine-tuning: cross-region transfer
 
-The fine-tuning code supports the original single-region PASTIS experiments
-and the region-aware multi-region experiments. The original `PASTIS_*` tasks
-remain separate from `PASTIS_joint_*` tasks.
-
-## Docker
-
-Run commands from `/home/user/src` inside the fine-tuning container. The
-container must mount this worktree's `Finetuning/src` directory at
-`/home/user/src`, together with the data and results mounts described in
-`docker/start_container.sh`.
-
-Checkpoint paths and data paths are configured in `src/settings.py`. The
-four-region pretrained checkpoint must contain `used_parameters.json` and
-`model_checkpoints/latest_validation_checkpoint.pt`.
-
-## Single-region PASTIS
-
-The existing single-region command remains available:
+A pretrained LIANet(-MR) is adapted to a downstream task with labels from one
+or more **source** regions and evaluated on **target** regions whose labels
+are never used. The hash tables, time encoder and decoder trunk stay frozen;
+only a new convolutional head (0.80 M parameters) is trained. Because all
+regions of a LIANet-MR model share the decoder, the head trained on the
+source regions can be applied to the target regions' hash tables directly.
 
 ```bash
-python train_PASTIS.py
+cd Finetuning/src
+python finetune.py task=burnscars model=lianet \
+    pretrained=$LIANET_RESULTS/pretraining/burnscars_joint_2regions/latest \
+    'source_regions=[T11SMT]' 'target_regions=[T16REV]' seed=42
 ```
 
-The main `train.py` entry point can also run a single-region task:
+Options are in [`src/configs/finetune.yaml`](src/configs/finetune.yaml); task
+definitions and their default hyperparameters per model in
+[`src/configs/task/`](src/configs/task).
+
+| Task (`task=`) | Labels | Tiles | Metric |
+|---|---|---|---|
+| `pastis` | PASTIS crop types, 19 classes (void ignored) | T31TFJ, T32ULU, T31TFM, T30UXV | macro IoU / precision / F1 |
+| `burnscars` | HLS BurnScars, binary | T11SMT, T16REV | macro IoU / precision / F1 |
+| `buildings_binary` | Microsoft building footprints at 2.5 m (4x super-resolution) | T31TFM, T32ULU | macro IoU / precision / F1 |
+| `buildings_density` | building fraction per 10 m pixel | T31TFM, T32ULU | MAE / MSE |
+
+Models (`model=`): `lianet` (needs `pretrained=<pretraining run dir>`; the
+regions must be part of that model), and the baselines `unet` and
+`micro_unet`, trained from scratch on the Sentinel-2 patches.
+
+## Evaluation protocol
+
+The same protocol is used for every task, model and number of source regions:
+
+1. Train on the **training split of the source regions** for a fixed number of
+   epochs (task defaults in `configs/task/*.yaml`).
+2. Keep the **final** model. No checkpoint or hyperparameter is selected on
+   target data; the source validation split is only logged.
+3. Evaluate on the **held-out split of each target region**:
+   * BurnScars: the validation acquisitions of the target tile;
+   * buildings: the 20 % held-out patch locations of the target tile
+     (`scripts/make_building_splits.py`);
+   * PASTIS: fold `val_fold` of the target tile. The same fold is excluded
+     from training in the source tiles, so with `val_fold=k` training uses
+     folds != k and evaluation uses fold k.
+4. Average over seeds (42, 111, 222, 333, 444), source/target pairs and, for
+   PASTIS, the five folds.
+
+Each run writes `$LIANET_RESULTS/finetuning/<task>/<model>/<sources>_to_<targets>/[fold<k>/]seed<s>/`
+with `config.yaml`, `last.pt` (for LIANet only the trained head), TensorBoard
+logs and `results.json` (target metrics). Runs with `results.json` are skipped,
+so interrupted job lists can simply be restarted.
+
+## Reproducing the paper tables
 
 ```bash
-python train.py --config-name=PASTIS_LIANet \
-  task=PASTIS_T31TFM \
-  checkpoint_area=full_tile_modified_PASTIS_T31TFM
+python experiments/paper_mr/finetune_jobs.py --tables 1 2 3 > jobs.txt   # 1410 runs
+GPUS="0 1 2 3" bash experiments/run_jobs.sh jobs.txt                     # local GPUs
+# or on SLURM: sbatch --array=1-$(wc -l < jobs.txt)%16 env/slurm/finetune_array.sbatch jobs.txt
+python Finetuning/src/summarize.py --csv all_runs.csv
 ```
 
-## Multi-region PASTIS
+| Table | Runs |
+|---|---|
+| 1 | every task, LIANet-MR (`pastis_joint_4regions` for PASTIS and buildings, `burnscars_joint_2regions` for BurnScars), UNet and Micro-UNet; one source region |
+| 2 | BurnScars with the two sequentially pretrained models |
+| 3 | PASTIS with two and three source regions |
 
-The fixed pretrained region IDs are:
-
-```text
-T31TFJ -> 0
-T32ULU -> 1
-T31TFM -> 2
-T30UXV -> 3
-```
-
-To train on three regions and evaluate on `T32ULU`:
-
-```bash
-python train.py --config-name=PASTIS_LIANet \
-  task=PASTIS_joint_T32ULU \
-  checkpoint_area=PASTIS_joint_T32ULU \
-  train_regions='[T31TFJ,T31TFM,T30UXV]' \
-  eval_regions='[T32ULU]' \
-  val_folds=null seed=42 gpu_id=0 epochs=60 \
-  validate_every_n_epochs=2 plot_every_n_epochs=5 \
-  batchsize=16 num_workers=16
-```
-
-For 2-to-1 experiments, provide two training regions and both unseen
-evaluation regions:
-
-```bash
-train_regions='[T31TFJ,T32ULU]' \
-eval_regions='[T31TFM,T30UXV]'
-```
-
-Validation is performed separately for each evaluation region. The reported
-joint validation metrics are the equal arithmetic mean of the region metrics.
-The run writes per-region metrics to `best_metrics_by_region.json` and
-`best_steps_by_region.json`.
-
-## Experiment launchers
-
-The simple launchers use eight GPUs, one active training process per GPU:
-
-```bash
-nohup bash run_pastis_3_to_1.sh > run_3to1.log 2>&1 &
-nohup bash run_pastis_2_to_1.sh > run_2to1.log 2>&1 &
-```
-
-Run them sequentially unless separate GPU allocations are configured.
-
-After runs finish, summarize the per-region results:
-
-```bash
-python summarize_pastis_multi_region.py \
-  --root /home/user/results_local/finetuning_results/3to1
-python summarize_pastis_multi_region.py \
-  --root /home/user/results_local/finetuning_results/2to1
-```
-
-Each run also stores the resolved Hydra configuration and `run_metadata.json`,
-including the Git commit and fixed region-ID mapping.
+The pretrained models must exist first (see [Pretraining/README.md](../Pretraining/README.md)).

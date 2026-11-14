@@ -1,0 +1,46 @@
+# LIANet-MR cross-region fine-tuning — base configuration (see finetune.py).
+#
+#   python finetune.py task=burnscars model=lianet \
+#       pretrained=$LIANET_RESULTS/pretraining/burnscars_joint_2regions/latest \
+#       'source_regions=[T11SMT]' 'target_regions=[T16REV]' seed=42
+defaults:
+  - _self_
+  - task: burnscars
+  - override hydra/hydra_logging: disabled
+  - override hydra/job_logging: disabled
+
+hydra:
+  output_subdir: null
+  run:
+    dir: .
+
+paths:
+  data_root: ${oc.env:LIANET_DATA,/home/user/data}
+  results_root: ${oc.env:LIANET_RESULTS,/home/user/results}
+
+# lianet: frozen pretrained LIANet + trainable head (needs `pretrained`)
+# unet / micro_unet: baselines trained from scratch on the Sentinel-2 patches
+model: lianet
+# LIANet pretraining run directory, e.g. $LIANET_RESULTS/pretraining/<experiment>/latest
+pretrained: null
+
+source_regions: ???       # tiles with labels used for training
+target_regions: ???       # tiles evaluated without using their labels
+val_fold: null            # PASTIS only: fold (1-5) held out in every region
+allow_source_target_overlap: false
+
+seed: 42
+num_workers: 8
+eval_batch_size: 16
+validate_every_n_epochs: 2
+
+# Optimisation. null = the task's default for the chosen model (task.hparams).
+batch_size: null
+learning_rate: null
+epochs: null
+warmup_epochs: null
+min_lr_ratio: 0.01        # cosine decay down to min_lr_ratio * learning_rate
+
+# Default: $LIANET_RESULTS/finetuning/<task>/<model>/<sources>_to_<targets>/[fold<k>/]seed<s>
+output_dir: null
+overwrite: false

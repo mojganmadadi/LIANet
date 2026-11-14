@@ -1,0 +1,14 @@
+# Building density regression: fraction of building area per 10 m pixel.
+name: buildings_density
+dataset: buildings_density
+task_type: regression
+num_classes: 1
+ignore_index: null
+loss: huber
+lianet_head: replace_final_block
+activation: leakyrelu     # output activation of the UNet baselines
+upsample_4x: false
+hparams:
+  lianet:     {batch_size: 8,  learning_rate: 3.0e-5, epochs: 20, warmup_epochs: 3}
+  unet:       {batch_size: 64, learning_rate: 1.0e-3, epochs: 20, warmup_epochs: 3}
+  micro_unet: {batch_size: 16, learning_rate: 3.0e-4, epochs: 20, warmup_epochs: 3}
