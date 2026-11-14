@@ -13,12 +13,24 @@ import math
 
 class LIANetPretrainingDataset(Dataset):
     def __init__(self, iterations_per_epoch, topdir_dataset, image_size, 
-                 region_list, time_sampling="available"):
+                 region_list, time_sampling="available", sampling_region_ids=None):
         self.topdir_dataset = topdir_dataset
         assert os.path.isdir(topdir_dataset)
         self.iterations_per_epoch = iterations_per_epoch
         self.image_size = image_size
-        self.region_list = region_list
+        self.region_list = {
+            int(region_id): list(tile_names)
+            for region_id, tile_names in region_list.items()
+        }
+        region_ids = sorted(self.region_list)
+        if region_ids != list(range(len(region_ids))):
+            raise ValueError(f"region_list IDs must be contiguous from zero: {region_ids}")
+        self.sampling_region_ids = (
+            region_ids if sampling_region_ids is None
+            else [int(region_id) for region_id in sampling_region_ids]
+        )
+        if not set(self.sampling_region_ids).issubset(self.region_list):
+            raise ValueError("sampling_region_ids contains an unknown region ID.")
         self.time_sampling = time_sampling
         self.tiles = {}
         self.tile_files = {}
@@ -119,8 +131,7 @@ class LIANetPretrainingDataset(Dataset):
     def __getitem__(self, i):
 
         # select a random region
-        number_of_possible_regions = len(self.region_list.keys())
-        random_reg_indx = np.random.randint(0, number_of_possible_regions)
+        random_reg_indx = int(np.random.choice(self.sampling_region_ids))
 
         # Out of those regions, we select a random tile
         possible_tile_names = self.region_list[random_reg_indx]
@@ -177,8 +188,7 @@ class LIANetPretrainingPlotterDataset(LIANetPretrainingDataset):
     def __getitem__(self, i):
 
                 # select a random region
-        number_of_possible_regions = len(self.region_list.keys())
-        random_reg_indx = np.random.randint(0, number_of_possible_regions)
+        random_reg_indx = int(np.random.choice(self.sampling_region_ids))
 
         # Out of those regions, we select a random tile
         possible_tile_names = self.region_list[random_reg_indx]

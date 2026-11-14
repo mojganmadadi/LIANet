@@ -160,7 +160,7 @@ class LIANetTrainer:
             m = self.model.module if hasattr(self.model, "module") else self.model
 
             if m.time_mode == "index":
-                prediction = self.model(
+                recon_prediction = self.model(
                     time_idx,
                     x_s2,
                     y_s2,
@@ -177,7 +177,7 @@ class LIANetTrainer:
                 )
             elif m.time_mode == "mlp":
                 time_features = torch.stack([delta_days, doy_sin, doy_cos], dim=1)  # (B, 3)
-                prediction = self.model(
+                recon_prediction = self.model(
                     time_features,
                     x_s2,
                     y_s2,
@@ -247,7 +247,7 @@ class LIANetTrainer:
                 m = self.model.module if hasattr(self.model, "module") else self.model
 
                 if m.time_mode == "index":
-                    pred = self.model(
+                    recon_prediction = self.model(
                         time_idx,
                         x_s2,
                         y_s2,
@@ -264,7 +264,7 @@ class LIANetTrainer:
                     )
                 elif m.time_mode == "mlp":
                     time_features = torch.stack([delta_days, doy_sin, doy_cos], dim=1)  # (B, 3)
-                    pred = self.model(
+                    recon_prediction = self.model(
                         time_features,
                         x_s2,
                         y_s2,
@@ -326,7 +326,7 @@ class LIANetTrainer:
                 m = self.model.module if hasattr(self.model, "module") else self.model
 
                 if m.time_mode == "index":
-                    pred = self.model(
+                    recon_prediction = self.model(
                         time_idx,
                         x_s2,
                         y_s2,
@@ -343,7 +343,7 @@ class LIANetTrainer:
                     )
                 elif m.time_mode == "mlp":
                     time_features = torch.stack([delta_days, doy_sin, doy_cos], dim=1)  # (B, 3)
-                    pred = self.model(
+                    recon_prediction = self.model(
                         time_features,
                         x_s2,
                         y_s2,
